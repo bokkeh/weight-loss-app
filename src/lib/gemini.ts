@@ -1,3 +1,4 @@
+import { GoogleGenerativeAI } from "@google/generative-ai";
 import OpenAI from "openai";
 
 const SYSTEM_PROMPT = `You are a knowledgeable, friendly nutrition and diet assistant helping someone track their weight loss journey.
@@ -31,15 +32,28 @@ For all other nutrition questions (meal planning, diet advice, calorie goals, re
 Always be encouraging, evidence-based, and supportive of the user's weight loss goals.`;
 
 let client: OpenAI | null = null;
+let geminiClient: GoogleGenerativeAI | null = null;
 
 function getClient(): OpenAI {
   if (!client) {
-    if (!process.env.OPENAI_API_KEY) {
-      throw new Error("OPENAI_API_KEY environment variable is not set");
+    const apiKey = process.env.OPENAI_API_KEY?.trim();
+    if (!apiKey) {
+      throw new Error("OPENAI_API_KEY is not configured");
     }
-    client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+    client = new OpenAI({ apiKey });
   }
   return client;
+}
+
+function getGeminiClient(): GoogleGenerativeAI {
+  if (!geminiClient) {
+    const apiKey = process.env.GEMINI_API_KEY?.trim();
+    if (!apiKey) {
+      throw new Error("OPENAI_API_KEY or GEMINI_API_KEY must be configured");
+    }
+    geminiClient = new GoogleGenerativeAI(apiKey);
+  }
+  return geminiClient;
 }
 
 export interface FoodLogPayload {
@@ -98,6 +112,27 @@ export async function sendChatMessage(
   const trimmedMessage = message.trim();
   const hasImages = Array.isArray(images) && images.length > 0;
 
+  if (!process.env.OPENAI_API_KEY?.trim()) {
+    const model = getGeminiClient().getGenerativeModel({
+      model: hasImages ? "gemini-3.5-flash" : "gemini-3.5-flash-lite",
+      systemInstruction: systemContent,
+    });
+    const chat = model.startChat({
+      history: history.map((m) => ({
+        role: m.role === "model" || m.role === "assistant" ? "model" : "user",
+        parts: [{ text: m.content }],
+      })),
+    });
+    const parts = [
+      ...(trimmedMessage ? [{ text: trimmedMessage }] : []),
+      ...(images ?? []).map((image) => ({
+        inlineData: { data: image.imageBase64, mimeType: image.mimeType },
+      })),
+    ];
+    const response = await chat.sendMessage(parts);
+    return response.response.text();
+  }
+
   const userContent: OpenAI.Chat.ChatCompletionMessageParam["content"] = hasImages
     ? [
         ...(trimmedMessage ? ([{ type: "text", text: trimmedMessage }] as const) : []),
@@ -143,6 +178,26 @@ export function stripFoodLogBlock(text: string): string {
   return text.replace(/<<<FOOD_LOG>>>[\s\S]*?<<<END_FOOD_LOG>>>/g, "").trim();
 }
 
+async function estimateWithGemini(
+  prompt: string,
+  images: VisionImageInput[] = []
+): Promise<FoodLogPayload> {
+  const model = getGeminiClient().getGenerativeModel({
+    model: images.length > 0 ? "gemini-3.5-flash" : "gemini-3.5-flash-lite",
+  });
+  const parts = [
+    ...images.map((image) => ({
+      inlineData: { data: image.imageBase64, mimeType: image.mimeType },
+    })),
+    { text: prompt },
+  ];
+  const result = await model.generateContent(parts);
+  const text = result.response.text().trim();
+  const jsonMatch = text.match(/\{[\s\S]*\}/);
+  if (!jsonMatch) throw new Error("AI did not return valid food data");
+  return sanitizeFoodLogPayload(JSON.parse(jsonMatch[0]) as FoodLogPayload);
+}
+
 export async function estimateMacrosFromImage(
   imageBase64: string,
   mimeType: string,
@@ -170,7 +225,11 @@ Sugar guidance:
 - Always estimate sugar_g explicitly. Do not leave it at 0 unless the food would realistically have almost no sugar.
 - Include natural sugar from fruit and dairy plus added sugar from sauces, syrups, desserts, sweet drinks, granola, and sweetened yogurt.
 - sugar_g must not exceed carbs_g.
-Return only the JSON, nothing else.`;
+  Return only the JSON, nothing else.`;
+
+  if (!process.env.OPENAI_API_KEY?.trim()) {
+    return estimateWithGemini(prompt, [{ imageBase64, mimeType }]);
+  }
 
   const response = await getClient().chat.completions.create({
     model: "gpt-4o",
@@ -228,7 +287,11 @@ Sugar guidance:
 - Always estimate sugar_g explicitly across the full meal.
 - Include natural sugar from fruit and dairy plus added sugar from sauces, syrups, desserts, sweet drinks, granola, and sweetened yogurt.
 - sugar_g must not exceed carbs_g.
-Return only the JSON.`;
+  Return only the JSON.`;
+
+  if (!process.env.OPENAI_API_KEY?.trim()) {
+    return estimateWithGemini(prompt, images);
+  }
 
   const content: OpenAI.Chat.ChatCompletionContentPart[] = [
     ...images.map((image) => ({
@@ -252,12 +315,7 @@ Return only the JSON.`;
 }
 
 export async function estimateMacros(description: string): Promise<FoodLogPayload> {
-  const response = await getClient().chat.completions.create({
-    model: "gpt-4o-mini",
-    messages: [
-      {
-        role: "user",
-        content: `You are a nutrition database. Estimate the macros for: "${description}"
+  const prompt = `You are a nutrition database. Estimate the macros for: "${description}"
 
 Return ONLY a valid JSON object — no markdown, no explanation:
 {
@@ -279,7 +337,18 @@ Sugar guidance:
 - Always estimate sugar_g explicitly. Do not default it to 0 for fruit, milk, yogurt, granola, sweet coffee drinks, sauces, desserts, or packaged snacks.
 - Include both natural sugar and added sugar.
 - sugar_g must not exceed carbs_g.
-Return only the JSON, nothing else.`,
+Return only the JSON, nothing else.`;
+
+  if (!process.env.OPENAI_API_KEY?.trim()) {
+    return estimateWithGemini(prompt);
+  }
+
+  const response = await getClient().chat.completions.create({
+    model: "gpt-4o-mini",
+    messages: [
+      {
+        role: "user",
+        content: prompt,
       },
     ],
   });
