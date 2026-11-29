@@ -29,6 +29,7 @@ import {
   Dumbbell,
   UsersRound,
   Database,
+  Sparkles,
 } from "lucide-react";
 import { FoodLogEntry, WeightEntry } from "@/types";
 
@@ -44,12 +45,14 @@ const tabs = [
 const profileTab = { href: "/profile", label: "Profile", icon: User };
 const featureRequestTab = { href: "/request-feature", label: "Request a Feature", icon: Lightbulb };
 const activityTab = { href: "/activity", label: "Activity", icon: Dumbbell };
+const magnetismTab = { href: "/magnetism", label: "Magnetism", icon: Sparkles };
 const familySpaceTab = { href: "/family-space", label: "Family Space", icon: UsersRound };
 const myDataTab = { href: "/my-data", label: "My Data", icon: Database };
 
 const desktopTabs = [
   ...tabs,
   activityTab,
+  magnetismTab,
   familySpaceTab,
   featureRequestTab,
   myDataTab,
@@ -144,8 +147,8 @@ export function TabNav() {
     : desktopTabs;
 
   const mobileNavItems = isAdmin
-    ? [...tabs, activityTab, familySpaceTab, featureRequestTab, myDataTab, profileTab, { href: "/admin", label: "Admin", icon: Shield }]
-    : [...tabs, activityTab, familySpaceTab, featureRequestTab, myDataTab, profileTab];
+    ? [...tabs, activityTab, magnetismTab, familySpaceTab, featureRequestTab, myDataTab, profileTab, { href: "/admin", label: "Admin", icon: Shield }]
+    : [...tabs, activityTab, magnetismTab, familySpaceTab, featureRequestTab, myDataTab, profileTab];
 
   function renderLabel(label: string, href: string) {
     if (href !== "/family-space" || familyNotificationCount <= 0) {
