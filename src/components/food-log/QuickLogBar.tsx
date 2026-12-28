@@ -56,6 +56,8 @@ export function QuickLogBar({ date, onAdded }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [images, setImages] = useState<ImageData[]>([]);
+  const [savePhoto, setSavePhoto] = useState(false);
+  const [mealTime, setMealTime] = useState("");
   const [preview, setPreview] = useState<null | {
     food_name: string;
     serving_size?: string;
@@ -100,10 +102,12 @@ export function QuickLogBar({ date, onAdded }: Props) {
         images.length > 0
           ? {
               images: images.map((img) => ({ imageBase64: img.base64, mimeType: img.mimeType })),
+              savePhoto,
+              meal_time: mealTime || undefined,
               text: text.trim() || undefined,
               logged_at: date,
             }
-          : { text: text.trim(), logged_at: date };
+          : { text: text.trim(), logged_at: date, meal_time: mealTime || undefined };
 
       const res = await fetch("/api/food-log/estimate", {
         method: "POST",
@@ -121,6 +125,8 @@ export function QuickLogBar({ date, onAdded }: Props) {
       onAdded(entry);
       setText("");
       setImages([]);
+      setSavePhoto(false);
+      setMealTime("");
       setTimeout(() => setPreview(null), 4000);
     } catch (err) {
       setError(String(err));
@@ -154,6 +160,10 @@ export function QuickLogBar({ date, onAdded }: Props) {
               <span className="text-xs text-muted-foreground shrink-0">{images.length}/{MAX_IMAGES}</span>
             </div>
           )}
+          <div className="flex flex-wrap items-center gap-3 px-3 pt-2 text-xs text-muted-foreground">
+            <label>Meal time (optional) <input type="time" value={mealTime} onChange={e => setMealTime(e.target.value)} /></label>
+            {images.length > 0 && <label><input type="checkbox" checked={savePhoto} onChange={e => setSavePhoto(e.target.checked)} /> Keep first photo with this food log</label>}
+          </div>
           <form onSubmit={handleSubmit} className="flex gap-2 px-2 py-1.5">
             <div className="relative flex-1">
               <Sparkles className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-violet-400" />

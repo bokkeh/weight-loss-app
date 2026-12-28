@@ -81,6 +81,8 @@ const macro = z.number().min(0).max(1000).default(0);
 export const paceLogSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     ...paceFields, kind: z.literal("food"), meal_type: mealTypeSchema,
+    meal_time: z.iso.time({ precision: -1 }).optional(),
+    photo: z.string().min(4).max(900000).optional(),
     food_name: createFoodLogSchema.shape.food_name, serving_size: createFoodLogSchema.shape.serving_size.optional(),
     calories: z.number().min(0).max(10000), protein_g: macro, carbs_g: macro,
     fat_g: macro, fiber_g: macro, sugar_g: macro, sodium_mg: z.number().min(0).max(20000).default(0),
@@ -121,12 +123,15 @@ export const chatImageSchema = z.object({
 });
 
 export const chatRequestSchema = z.object({
+  savePhoto: z.boolean().optional(),
   message: z.string().trim().max(4000, "Message is too long").optional(),
   images: z.array(chatImageSchema).max(4, "You can upload up to 4 images").optional(),
   logged_at: isoDateSchema.optional(),
 });
 
 export const foodEstimateSchema = z.object({
+  savePhoto: z.boolean().optional(),
+  meal_time: z.iso.time({ precision: -1 }).optional(),
   text: z.string().trim().max(4000, "Description is too long").optional(),
   imageBase64: z.string().trim().optional(),
   mimeType: z.string().trim().max(100, "Image type is too long").optional(),

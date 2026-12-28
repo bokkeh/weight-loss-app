@@ -1,4 +1,5 @@
 import { notifyPace } from "@/lib/pace-notify";
+import { foodPhoto } from "@/lib/food-photo";
 import { NextResponse } from "next/server";
 import sql from "@/lib/db";
 import { handleApiError, parseJsonBody } from "@/lib/api";
@@ -13,7 +14,7 @@ export async function POST(req: Request) {
   const { userId } = authState;
 
   try {
-    const { text, imageBase64, mimeType, images, logged_at } = await parseJsonBody(req, foodEstimateSchema);
+    const { text, imageBase64, mimeType, images, logged_at, savePhoto, meal_time } = await parseJsonBody(req, foodEstimateSchema);
     const normalizedImages = Array.isArray(images)
       ? images
           .filter((img: unknown) => {
@@ -32,6 +33,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "text or image is required" }, { status: 400 });
     }
 
+    const photo = savePhoto ? await foodPhoto(normalizedImages[0]?.imageBase64 || imageBase64) : null;
     const macros = hasMultiImages
       ? await estimateMacrosFromImages(normalizedImages, trimmedText)
       : imageBase64
@@ -44,7 +46,7 @@ export async function POST(req: Request) {
 
     const [entry] = await sql`
       INSERT INTO food_log_entries
-        (user_id, logged_at, meal_type, food_name, serving_size, calories, protein_g, carbs_g, fat_g, fiber_g, sugar_g, sodium_mg, source)
+        (user_id, logged_at, meal_type, food_name, serving_size, calories, protein_g, carbs_g, fat_g, fiber_g, sugar_g, sodium_mg, source, meal_time, meal_photo)
       VALUES (
         ${userId},
         ${logged_at ?? localDateStr()},
@@ -58,9 +60,10 @@ export async function POST(req: Request) {
         ${macros.fiber_g},
         ${macros.sugar_g ?? 0},
         ${macros.sodium_mg ?? 0},
-        'ai_chat'
+        'ai_chat', ${meal_time ?? null}, ${photo}
       )
       RETURNING id, logged_at::text, meal_type, food_name, serving_size,
+                to_char(meal_time, 'HH24:MI') AS meal_time, meal_photo IS NOT NULL AS has_photo,
                 calories::float, protein_g::float, carbs_g::float,
                 fat_g::float, fiber_g::float, sugar_g::float, sodium_mg::float, source, recipe_id, created_at::text
     `;

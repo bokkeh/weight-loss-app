@@ -26,17 +26,18 @@ test("Postgres appends each entry once and honors disabled categories", {
     }, paceLogSchema.parse({ requestId: crypto.randomUUID(), logged_at: "2026-03-08", ...entry }));
   };
   for (const entry of [{ kind: "water", ounces: 12.5 }, { kind: "weight", weight_lbs: 175.1 },
-    { kind: "food", food_name: "Test bowl", calories: 350, meal_type: "lunch", protein_g: 25 }]) {
+    { kind: "food", food_name: "Test bowl", calories: 350, meal_type: "lunch", protein_g: 25, meal_time: "12:34", photo: "fixture" }]) {
     await add(entry);
     batch.push(batch.at(-1));
   }
   batch.push(db`UPDATE pg_temp.user_data_preferences SET share_water=false`);
   await add({ kind: "water", ounces: 10 });
   batch.push(db`SELECT (SELECT sum(ounces)::float FROM pg_temp.water_log_entries) water,
+    (SELECT to_char(meal_time, 'HH24:MI') FROM pg_temp.food_log_entries WHERE meal_photo='fixture') meal_time,
     (SELECT sum(weight_lbs)::float FROM pg_temp.weight_entries) weight,
     (SELECT sum(calories)::float FROM pg_temp.food_log_entries) calories,
     (SELECT count(*)::int FROM pg_temp.pace_log_receipts) receipts`);
   const results = await db.transaction(batch);
   assert.equal(results.at(-2)[0].allowed, false);
-  assert.deepEqual(results.at(-1)[0], { water: 12.5, weight: 175.1, calories: 350, receipts: 3 });
+  assert.deepEqual(results.at(-1)[0], { water: 12.5, weight: 175.1, calories: 350, receipts: 3, meal_time: "12:34" });
 });

@@ -1,5 +1,11 @@
 import type sql from "./db";
 
+export async function ensureMealDetails(query: typeof sql) {
+  await query`ALTER TABLE food_log_entries
+    ADD COLUMN IF NOT EXISTS meal_time TIME,
+    ADD COLUMN IF NOT EXISTS meal_photo TEXT`;
+}
+
 export async function ensurePaceDevices(query: typeof sql) {
   await query`
     CREATE TABLE IF NOT EXISTS pace_devices (
@@ -27,7 +33,8 @@ export async function readPaceData(query: typeof sql) {
       'food', ARRAY(SELECT to_jsonb(f) FROM (
         SELECT id, logged_at, meal_type, display_order, food_name, serving_size,
           calories, protein_g, carbs_g, fat_g, fiber_g, sugar_g, sodium_mg,
-          source, recipe_id, created_at FROM food_log_entries
+          source, recipe_id, created_at, to_char(meal_time, 'HH24:MI') AS meal_time,
+          meal_photo IS NOT NULL AS has_photo FROM food_log_entries
         WHERE user_id=p.id AND coalesce(s.share_food, true) ORDER BY id
       ) f),
       'weight', ARRAY(SELECT to_jsonb(w) FROM (

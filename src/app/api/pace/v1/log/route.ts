@@ -1,4 +1,5 @@
 import sql from "@/lib/db";
+import { foodPhoto } from "@/lib/food-photo";
 import { isPaceRequest } from "@/lib/pace-auth";
 import { appendPaceLog } from "@/lib/pace-log";
 import { paceLogSchema } from "@/lib/validation";
@@ -33,10 +34,15 @@ export async function POST(request: Request) {
   if (!await authorized(request)) return reply(401, "unauthorized");
   if (request.headers.get("content-type") !== "application/json") return reply(415, "invalid");
   const raw = await request.text();
-  if (raw.length > 8192) return reply(413, "invalid");
+  if (raw.length > 920000) return reply(413, "invalid");
   try {
     const parsed = paceLogSchema.safeParse(JSON.parse(raw));
     if (!parsed.success) return reply(400, "invalid");
+    if (parsed.data.kind === "food" && parsed.data.photo) {
+      const photo = await foodPhoto(parsed.data.photo).catch(() => null);
+      if (!photo) return reply(400, "invalid-photo");
+      parsed.data.photo = photo;
+    }
     const result = await appendPaceLog(sql, parsed.data);
     return reply({ disabled: 403, created: 201, duplicate: 200, conflict: 409 }[result], result);
   } catch (error) {

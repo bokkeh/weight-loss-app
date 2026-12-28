@@ -23,7 +23,8 @@ export async function GET(req: Request) {
       entries = await sql`
         SELECT id, logged_at::text, meal_type, display_order::float, food_name, serving_size,
                calories::float, protein_g::float, carbs_g::float,
-               fat_g::float, fiber_g::float, sugar_g::float, sodium_mg::float, source, recipe_id, created_at::text
+               fat_g::float, fiber_g::float, sugar_g::float, sodium_mg::float, source, recipe_id, created_at::text,
+               to_char(meal_time, 'HH24:MI') AS meal_time, meal_photo IS NOT NULL AS has_photo
         FROM food_log_entries
         WHERE user_id = ${userId}
           AND logged_at = ${date}
@@ -33,7 +34,8 @@ export async function GET(req: Request) {
       entries = await sql`
         SELECT id, logged_at::text, meal_type, display_order::float, food_name, serving_size,
                calories::float, protein_g::float, carbs_g::float,
-               fat_g::float, fiber_g::float, sugar_g::float, sodium_mg::float, source, recipe_id, created_at::text
+               fat_g::float, fiber_g::float, sugar_g::float, sodium_mg::float, source, recipe_id, created_at::text,
+               to_char(meal_time, 'HH24:MI') AS meal_time, meal_photo IS NOT NULL AS has_photo
         FROM food_log_entries
         WHERE user_id = ${userId}
           AND logged_at >= CURRENT_DATE - (${weeks} * INTERVAL '1 week')

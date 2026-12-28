@@ -32,13 +32,14 @@ export async function appendPaceLog(query: typeof sql, input: ReturnType<typeof 
       SELECT owner.id AS uid, x, (x->>'logged_at')::date AS day FROM entry, owner, claim
     ), food AS (
       INSERT INTO food_log_entries(user_id, logged_at, meal_type, display_order, food_name,
-        serving_size, calories, protein_g, carbs_g, fat_g, fiber_g, sugar_g, sodium_mg, source)
+        serving_size, calories, protein_g, carbs_g, fat_g, fiber_g, sugar_g, sodium_mg, source, meal_time, meal_photo)
       SELECT uid, day, x->>'meal_type',
         (SELECT coalesce(max(display_order),0)+10 FROM food_log_entries
           WHERE user_id=uid AND logged_at=day AND coalesce(meal_type,'snack')=x->>'meal_type'),
         x->>'food_name', x->>'serving_size', (x->>'calories')::numeric,
         (x->>'protein_g')::numeric, (x->>'carbs_g')::numeric, (x->>'fat_g')::numeric,
-        (x->>'fiber_g')::numeric, (x->>'sugar_g')::numeric, (x->>'sodium_mg')::numeric, 'manual'
+        (x->>'fiber_g')::numeric, (x->>'sugar_g')::numeric, (x->>'sodium_mg')::numeric, 'manual',
+        (x->>'meal_time')::time, x->>'photo'
       FROM authorized WHERE x->>'kind'='food' RETURNING id
     ), water AS (
       INSERT INTO water_log_entries(user_id, logged_at, ounces, source)

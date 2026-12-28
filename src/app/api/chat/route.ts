@@ -1,4 +1,5 @@
 import { notifyPace } from "@/lib/pace-notify";
+import { foodPhoto } from "@/lib/food-photo";
 import { NextResponse } from "next/server";
 import sql from "@/lib/db";
 import { handleApiError, parseJsonBody } from "@/lib/api";
@@ -125,6 +126,7 @@ export async function POST(req: Request) {
     let foodLogEntry = null;
 
     if (foodPayload) {
+      const photo = body.savePhoto ? await foodPhoto(safeImages[0]?.imageBase64) : null;
       const today = logged_at ?? localDateStr();
       const normalizedFoodName = formatFoodName(String(foodPayload.food_name ?? ""));
       if (!normalizedFoodName) {
@@ -132,7 +134,7 @@ export async function POST(req: Request) {
       }
       const [entry] = await sql`
         INSERT INTO food_log_entries
-          (user_id, logged_at, meal_type, food_name, serving_size, calories, protein_g, carbs_g, fat_g, fiber_g, sodium_mg, source)
+          (user_id, logged_at, meal_type, food_name, serving_size, calories, protein_g, carbs_g, fat_g, fiber_g, sodium_mg, source, meal_photo)
         VALUES (
           ${userId},
           ${today},
@@ -145,7 +147,7 @@ export async function POST(req: Request) {
           ${foodPayload.fat_g},
           ${foodPayload.fiber_g},
           ${foodPayload.sodium_mg ?? 0},
-          'ai_chat'
+          'ai_chat', ${photo}
         )
         RETURNING id, logged_at::text, meal_type, food_name, serving_size,
                   calories::float, protein_g::float, carbs_g::float,

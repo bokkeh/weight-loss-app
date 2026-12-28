@@ -383,6 +383,10 @@ export function FoodLogTable({ entries, onDelete, onUpdated, onReordered }: Prop
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <GripVertical className="h-4 w-4 text-muted-foreground/60 shrink-0 cursor-grab" />
+                    {entry.has_photo && <a href={`/api/food-log/${entry.id}/photo`} target="_blank" rel="noreferrer" aria-label="View meal photo">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={`/api/food-log/${entry.id}/photo`} alt="" loading="lazy" className="h-11 w-11 object-cover rounded-lg" />
+                    </a>}
                     {entry.source === "ai_chat" && (
                       <Bot className="h-3.5 w-3.5 text-violet-500 shrink-0" />
                     )}
@@ -402,6 +406,7 @@ export function FoodLogTable({ entries, onDelete, onUpdated, onReordered }: Prop
                         )}
                       </button>
                       {/* Macro pills */}
+                      {entry.meal_time && <span className="block text-xs text-muted-foreground">Meal time · {entry.meal_time}</span>}
                       <div className="flex flex-wrap gap-x-2 gap-y-0.5 mt-0.5">
                         <span className="text-xs font-mono text-orange-600">{Number(entry.calories).toFixed(0)} cal</span>
                         <span className="text-xs font-mono text-blue-600">{Number(entry.protein_g).toFixed(1)}g P</span>

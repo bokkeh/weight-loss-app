@@ -160,7 +160,9 @@ export async function GET(req: Request) {
       ORDER BY logged_at DESC
     `;
     const foodLogEntries = await sql`
-      SELECT *
+      SELECT id, user_id, logged_at, meal_type, display_order, food_name, serving_size, calories,
+        protein_g, carbs_g, fat_g, fiber_g, sugar_g, sodium_mg, source, recipe_id, created_at,
+        meal_time, CASE WHEN meal_photo IS NOT NULL THEN '/api/food-log/' || id || '/photo' END AS photo_path
       FROM food_log_entries
       WHERE user_id = ${userId}
       ORDER BY logged_at DESC

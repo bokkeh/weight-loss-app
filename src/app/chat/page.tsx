@@ -56,6 +56,7 @@ export default function ChatPage() {
   const [messages, setMessages] = useState<UIMessage[]>([]);
   const [input, setInput] = useState("");
   const [attachedImages, setAttachedImages] = useState<UploadImage[]>([]);
+  const [savePhoto, setSavePhoto] = useState(false);
   const [sending, setSending] = useState(false);
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [isListening, setIsListening] = useState(false);
@@ -211,6 +212,7 @@ export default function ChatPage() {
     setMessages((prev) => [...prev, userMsg]);
     setInput("");
     setAttachedImages([]);
+    setSavePhoto(false);
     setSending(true);
     stopVoiceInput();
 
@@ -221,6 +223,7 @@ export default function ChatPage() {
         body: JSON.stringify({
           message: text,
           images: imagePayload,
+          savePhoto,
           logged_at: localDateStr(),
         }),
       });
@@ -391,6 +394,7 @@ export default function ChatPage() {
         <div className="border-t p-3">
           <div className="p-[1.5px] rounded-xl bg-gradient-to-r from-violet-400 to-fuchsia-500 shadow-[0_0_18px_rgba(167,139,250,0.45)]">
             <div className="bg-background rounded-[10px] px-2 py-1.5">
+              {attachedImages.length > 0 && <label className="block text-xs pb-2"><input type="checkbox" checked={savePhoto} onChange={e => setSavePhoto(e.target.checked)} /> Keep first photo if this logs food</label>}
               {attachedImages.length > 0 ? (
                 <div className="flex flex-wrap gap-2 px-1 pb-2">
                   {attachedImages.map((img, idx) => (

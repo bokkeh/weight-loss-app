@@ -8,6 +8,8 @@ export interface WeightEntry {
 }
 
 export interface FoodLogEntry {
+  meal_time?: string | null;
+  has_photo?: boolean;
   id: number;
   logged_at: string;
   meal_type: "breakfast" | "lunch" | "dinner" | "snack" | null;
