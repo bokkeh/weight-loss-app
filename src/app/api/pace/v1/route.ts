@@ -18,6 +18,8 @@ export async function GET(request: Request) {
     }));
     const etag = '"' + createHash("sha256").update(bytes).digest("hex") + '"';
     headers.set("ETag", etag);
+    // Preserve the content digest when an intermediary rewrites the HTTP ETag.
+    headers.set("X-Pace-Revision", etag);
     if (request.headers.get("if-none-match") === etag) {
       return new Response(null, { status: 304, headers });
     }
