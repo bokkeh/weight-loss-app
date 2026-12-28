@@ -1,5 +1,15 @@
 import type sql from "./db";
 
+export async function ensurePaceDevices(query: typeof sql) {
+  await query`
+    CREATE TABLE IF NOT EXISTS pace_devices (
+      user_id INTEGER NOT NULL REFERENCES user_profiles(id) ON DELETE CASCADE,
+      device UUID NOT NULL, activity JSONB NOT NULL,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (user_id, device)
+    )
+  `;
+}
+
 // One Postgres statement gives all collections the same snapshot. Explicit
 // projections keep new private columns out until the contract is reviewed.
 export async function readPaceData(query: typeof sql) {
@@ -53,6 +63,19 @@ export async function readPaceData(query: typeof sql) {
         SELECT id, title, description, status, created_at FROM feature_requests
         WHERE user_id=p.id AND coalesce(s.share_profile, true) ORDER BY id
       ) r),
+      'devices', ARRAY(SELECT jsonb_build_object(
+        'days', d.activity->'days', 'workout', d.activity->'workout', 'checked', d.activity->'checked',
+        'weeks', CASE WHEN coalesce(s.share_chat, true) THEN d.activity->'weeks' END,
+        'updated_at', d.updated_at)
+        FROM pace_devices d WHERE d.user_id=p.id AND coalesce(s.share_profile, true) ORDER BY d.device),
+      'memberships', ARRAY(SELECT to_jsonb(m) FROM (
+        SELECT id, family_id, circle, role, created_at FROM family_memberships
+        WHERE user_id=p.id AND coalesce(s.share_family, true) ORDER BY id
+      ) m),
+      'sharedGroceries', ARRAY(SELECT to_jsonb(g) FROM (
+        SELECT id, name, quantity, checked, created_at FROM family_shared_grocery_items
+        WHERE created_by=p.id AND coalesce(s.share_family, true) AND coalesce(s.share_food, true) ORDER BY id
+      ) g),
       'logins', ARRAY(SELECT to_jsonb(l) FROM (
         SELECT id, provider, logged_in_at FROM auth_login_events
         WHERE user_id=p.id AND coalesce(s.share_profile, true) ORDER BY id

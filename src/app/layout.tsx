@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { TabNav } from "@/components/layout/TabNav";
 import { PullToRefresh } from "@/components/layout/PullToRefresh";
 import { AuthProvider } from "@/components/providers/AuthProvider";
+import { PaceDeviceSync } from "@/components/PaceDevice";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -31,6 +32,7 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased min-h-screen bg-background`}
       >
         <AuthProvider>
+          <PaceDeviceSync />
           <TabNav />
           <PullToRefresh>
             <main className="min-h-screen md:pl-56">

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { PaceDeviceCard } from "@/components/PaceDevice";
 
 type SharePreferences = {
   share_profile: boolean;
@@ -135,6 +136,7 @@ export default function MyDataPage() {
         </CardContent>
       </Card>
 
+      <PaceDeviceCard />
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Share with App Admins</CardTitle>
