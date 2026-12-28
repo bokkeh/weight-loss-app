@@ -75,6 +75,21 @@ export const createWeightEntrySchema = z.object({
   note: nullableTrimmedString("Note", 500),
 });
 
+// The agent may append only these fields. Blank calories are not a zero-calorie meal.
+const paceFields = { requestId: z.uuid(), logged_at: z.iso.date() };
+const macro = z.number().min(0).max(1000).default(0);
+export const paceLogSchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    ...paceFields, kind: z.literal("food"), meal_type: mealTypeSchema,
+    food_name: createFoodLogSchema.shape.food_name, serving_size: createFoodLogSchema.shape.serving_size.optional(),
+    calories: z.number().min(0).max(10000), protein_g: macro, carbs_g: macro,
+    fat_g: macro, fiber_g: macro, sugar_g: macro, sodium_mg: z.number().min(0).max(20000).default(0),
+  }),
+  z.strictObject({ ...paceFields, kind: z.literal("water"), ounces: z.number().min(1).max(256) }),
+  z.strictObject({ ...paceFields, kind: z.literal("weight"), weight_lbs: z.number().min(1).max(1400),
+    time_of_day: weightTimeOfDaySchema.nullish(), note: createWeightEntrySchema.shape.note.optional() }),
+]);
+
 export const updateProfileSchema = z.object({
   first_name: nullableTrimmedString("First name", 80),
   last_name: nullableTrimmedString("Last name", 80),

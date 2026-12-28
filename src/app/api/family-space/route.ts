@@ -1,3 +1,4 @@
+import { notifyPace } from "@/lib/pace-notify";
 import { NextResponse } from "next/server";
 import sql from "@/lib/db";
 import { requireUserId } from "@/lib/route-auth";
@@ -198,6 +199,7 @@ export async function POST(req: Request) {
           AND family_id IS DISTINCT FROM ${invite.family_id}
       `;
 
+      notifyPace(userId);
       return NextResponse.json({
         ok: true,
         message: "Invite accepted. You now have access to the shared family grocery list.",
@@ -314,6 +316,7 @@ export async function POST(req: Request) {
         WHERE user_id = ${memberUserId}
           AND family_id = ${familyId}
       `;
+      notifyPace(userId);
       return NextResponse.json({ ok: true, message: "Family member removed." });
     }
 
@@ -326,6 +329,7 @@ export async function POST(req: Request) {
         VALUES (${familyId}, ${name}, ${quantity}, ${userId})
         RETURNING id, name, quantity, checked, created_by, created_at::text
       `;
+      notifyPace(userId);
       return NextResponse.json(row, { status: 201 });
     }
 
@@ -338,6 +342,7 @@ export async function POST(req: Request) {
         WHERE id = ${id}
           AND family_id = ${familyId}
       `;
+      notifyPace(userId);
       return NextResponse.json({ ok: true });
     }
 
@@ -348,6 +353,7 @@ export async function POST(req: Request) {
         WHERE id = ${id}
           AND family_id = ${familyId}
       `;
+      notifyPace(userId);
       return NextResponse.json({ ok: true });
     }
 

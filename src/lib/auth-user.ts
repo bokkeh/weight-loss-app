@@ -1,4 +1,5 @@
 import sql from "@/lib/db";
+import { notifyPace } from "@/lib/pace-notify";
 
 let ensuredSchema: Promise<void> | null = null;
 
@@ -378,4 +379,5 @@ export async function recordLoginEvent(params: {
     INSERT INTO auth_login_events (user_id, email, provider)
     VALUES (${userId}, ${email}, ${provider})
   `;
+  notifyPace(userId);
 }

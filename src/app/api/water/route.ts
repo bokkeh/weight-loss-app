@@ -1,3 +1,4 @@
+import { notifyPace } from "@/lib/pace-notify";
 import { NextResponse } from "next/server";
 import sql from "@/lib/db";
 import { handleApiError, parseJsonBody } from "@/lib/api";
@@ -45,6 +46,7 @@ export async function POST(req: Request) {
       RETURNING *
     `;
 
+    notifyPace(userId);
     return NextResponse.json(row, { status: 201 });
   } catch (error) {
     return handleApiError(error, "Failed to create water entry");
@@ -61,6 +63,7 @@ export async function DELETE(req: Request) {
   try {
     const id = deleteByIdSchema.parse({ id: searchParams.get("id") }).id;
     await sql`DELETE FROM water_log_entries WHERE id = ${id} AND user_id = ${userId}`;
+    notifyPace(userId);
     return NextResponse.json({ success: true });
   } catch (error) {
     return handleApiError(error, "Failed to delete water entry");

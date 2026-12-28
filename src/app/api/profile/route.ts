@@ -1,3 +1,4 @@
+import { notifyPace } from "@/lib/pace-notify";
 import { NextResponse } from "next/server";
 import sql from "@/lib/db";
 import { handleApiError, parseJsonBody } from "@/lib/api";
@@ -119,6 +120,7 @@ export async function PUT(req: Request) {
         created_at::text, updated_at::text
     `;
 
+    notifyPace(userId);
     return NextResponse.json(profile);
   } catch (error) {
     return handleApiError(error, "Failed to update profile");

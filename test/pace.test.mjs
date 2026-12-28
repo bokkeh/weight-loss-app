@@ -4,6 +4,24 @@ import { generateKeyPair, SignJWT } from "jose";
 import { isPaceRequest } from "../src/lib/pace-auth.ts";
 import { readPaceData } from "../src/lib/pace-data.ts";
 import { collectActivity } from "../src/lib/pace-device.ts";
+import { paceLogSchema } from "../src/lib/validation.ts";
+import { appendPaceLog } from "../src/lib/pace-log.ts";
+
+test("strict log contract forbids missing amounts, invalid dates and selecting an account", async () => {
+  const water = { requestId: crypto.randomUUID(), logged_at: "2026-03-08", kind: "water", ounces: 12 };
+  for (const patch of [{ ounces: 0 }, { ounces: 260 }, { user_id: 2 }, { logged_at: "2026-02-30" },
+    { requestId: "x" }, { kind: "other" }]) {
+    assert.equal(paceLogSchema.safeParse({ ...water, ...patch }).success, false);
+  }
+  const meal = { requestId: water.requestId, logged_at: water.logged_at, kind: "food", food_name: "Toast", meal_type: "breakfast" };
+  assert.equal(paceLogSchema.safeParse(meal).success, false);
+  assert.equal(paceLogSchema.safeParse({ ...meal, calories: null }).success, false);
+  const entry = paceLogSchema.parse({ ...meal, calories: 0 });
+  assert.equal(entry.protein_g, 0);
+  assert.equal(await appendPaceLog(async () => [{ allowed: false }], entry), "disabled");
+  assert.equal(await appendPaceLog(async () => [{ allowed: true, added: true }], entry), "created");
+  assert.equal(await appendPaceLog(async () => [{ allowed: true, fingerprint: "other" }], entry), "conflict");
+});
 
 test("browser import only includes approved activity keys", () => {
   const entries = new Map([
@@ -35,6 +53,10 @@ test("only a signed, unexpired production OS token for this API is accepted", as
   const signed = async (patch) => "Bearer " + await new SignJWT({ ...claims, ...patch })
     .setProtectedHeader({ alg: "RS256" }).setIssuedAt().sign(privateKey);
   assert.equal(await isPaceRequest(await signed({}), key), true);
+  assert.equal(await isPaceRequest(await signed({}), key, "log"), false);
+  const writeToken = await signed({ aud: claims.aud + "/log" });
+  assert.equal(await isPaceRequest(writeToken, key, "log"), true);
+  assert.equal(await isPaceRequest(writeToken, key), false);
   for (const patch of [{ iss: "elsewhere" }, { exp: 1 }, { project_id: "other" },
     { environment: "preview" }, { aud: "other" }, { owner_id: "other" }, { sub: "other" }]) {
     assert.equal(await isPaceRequest(await signed(patch), key), false);

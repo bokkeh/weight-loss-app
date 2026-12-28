@@ -1,3 +1,4 @@
+import { notifyPace } from "@/lib/pace-notify";
 import { NextResponse } from "next/server";
 import sql from "@/lib/db";
 import { handleApiError, parseJsonBody } from "@/lib/api";
@@ -47,6 +48,7 @@ export async function POST(req: Request) {
       RETURNING id, logged_at::text, weight_lbs::float, time_of_day, note, created_at::text
     `;
 
+    notifyPace(userId);
     return NextResponse.json(entry, { status: 201 });
   } catch (error) {
     return handleApiError(error, "Failed to create weight entry");

@@ -1,3 +1,4 @@
+import { notifyPace } from "@/lib/pace-notify";
 import { NextResponse } from "next/server";
 import sql from "@/lib/db";
 import { requireUserId } from "@/lib/route-auth";
@@ -285,6 +286,7 @@ export async function POST(req: Request) {
         `;
         inserted.push(hydrated);
       }
+      notifyPace(userId);
       return NextResponse.json(inserted, { status: 201 });
     }
 
@@ -340,6 +342,7 @@ export async function POST(req: Request) {
         `;
         inserted.push(hydrated);
       }
+      notifyPace(userId);
       return NextResponse.json(inserted, { status: 201 });
     }
 
@@ -391,6 +394,7 @@ export async function POST(req: Request) {
       WHERE grocery_items.id = ${created.id}
       LIMIT 1
     `;
+    notifyPace(userId);
     return NextResponse.json(hydrated, { status: 201 });
   } catch (error) {
     return NextResponse.json({ error: String(error) }, { status: 500 });

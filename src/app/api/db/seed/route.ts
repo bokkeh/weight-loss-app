@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import sql from "@/lib/db";
 import { ensurePaceDevices } from "@/lib/pace-data";
+import { ensurePaceReceipts } from "@/lib/pace-log";
 
 export async function POST(req: Request) {
   const secret = req.headers.get("x-seed-secret");
@@ -279,6 +280,7 @@ export async function POST(req: Request) {
     `;
 
     await ensurePaceDevices(sql);
+    await ensurePaceReceipts(sql);
     return NextResponse.json({ success: true, message: "Database tables created successfully" });
   } catch (error) {
     console.error("Seed error:", error);

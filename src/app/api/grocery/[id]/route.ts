@@ -1,3 +1,4 @@
+import { notifyPace } from "@/lib/pace-notify";
 import { NextResponse } from "next/server";
 import { requireUserId } from "@/lib/route-auth";
 import sql from "@/lib/db";
@@ -48,6 +49,7 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
       if (!archived) {
         return NextResponse.json({ error: "Item not found." }, { status: 404 });
       }
+      notifyPace(userId);
       return NextResponse.json({ archived: true, ...archived });
     }
 
@@ -101,6 +103,7 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
       WHERE grocery_items.id = ${updated.id}
       LIMIT 1
     `;
+    notifyPace(userId);
     return NextResponse.json(hydrated);
   } catch (error) {
     return NextResponse.json({ error: String(error) }, { status: 500 });
@@ -131,6 +134,7 @@ export async function DELETE(req: Request, context: { params: Promise<{ id: stri
       DELETE FROM grocery_items
       WHERE id = ${itemId} AND family_id = ${familyId}
     `;
+    notifyPace(userId);
     return NextResponse.json({ ok: true });
   } catch (error) {
     return NextResponse.json({ error: String(error) }, { status: 500 });

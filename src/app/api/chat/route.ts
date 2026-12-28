@@ -1,3 +1,4 @@
+import { notifyPace } from "@/lib/pace-notify";
 import { NextResponse } from "next/server";
 import sql from "@/lib/db";
 import { handleApiError, parseJsonBody } from "@/lib/api";
@@ -178,6 +179,7 @@ export async function POST(req: Request) {
       `;
     }
 
+    notifyPace(userId);
     return NextResponse.json({
       reply: cleanReply,
       foodLogged: foodLogEntry,
@@ -194,6 +196,7 @@ export async function DELETE(req: Request) {
 
   try {
     await sql`DELETE FROM chat_messages WHERE user_id = ${userId}`;
+    notifyPace(userId);
     return NextResponse.json({ success: true });
   } catch (error) {
     return handleApiError(error, "Failed to clear chat history");

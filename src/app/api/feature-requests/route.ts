@@ -1,3 +1,4 @@
+import { notifyPace } from "@/lib/pace-notify";
 import { NextResponse } from "next/server";
 import sql from "@/lib/db";
 import { handleApiError } from "@/lib/api";
@@ -68,6 +69,7 @@ export async function POST(req: Request) {
       RETURNING id, user_id, title, description, status, created_at::text
     `;
 
+    notifyPace(userId);
     return NextResponse.json(created, { status: 201 });
   } catch (error) {
     return handleApiError(error, "Failed to create feature request");

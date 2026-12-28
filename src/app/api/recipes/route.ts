@@ -1,3 +1,4 @@
+import { notifyPace } from "@/lib/pace-notify";
 import { NextResponse } from "next/server";
 import sql from "@/lib/db";
 import { requireUserId } from "@/lib/route-auth";
@@ -196,6 +197,7 @@ export async function POST(req: Request) {
                 ingredients, instructions, image_url, tags, created_at::text, updated_at::text
     `;
 
+    notifyPace(userId);
     return NextResponse.json(recipe, { status: 201 });
   } catch (error) {
     return NextResponse.json({ error: String(error) }, { status: 500 });

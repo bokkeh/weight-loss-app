@@ -1,3 +1,4 @@
+import { notifyPace } from "@/lib/pace-notify";
 import { NextResponse } from "next/server";
 import sql from "@/lib/db";
 import { handleApiError, notFound, parseJsonBody } from "@/lib/api";
@@ -66,6 +67,7 @@ export async function PATCH(
                 fiber_g::float, sugar_g::float, sodium_mg::float, source, recipe_id, created_at::text
     `;
     if (!entry) return notFound();
+    notifyPace(userId);
     return NextResponse.json(entry);
   } catch (error) {
     return handleApiError(error, "Failed to update food log entry");
@@ -92,6 +94,7 @@ export async function DELETE(
     if (!deleted) {
       return notFound();
     }
+    notifyPace(userId);
     return NextResponse.json({ success: true });
   } catch (error) {
     return handleApiError(error, "Failed to delete food log entry");

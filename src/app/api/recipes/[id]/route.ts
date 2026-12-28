@@ -1,3 +1,4 @@
+import { notifyPace } from "@/lib/pace-notify";
 import { NextResponse } from "next/server";
 import sql from "@/lib/db";
 import { deleteRecipeImage } from "@/lib/blob";
@@ -76,6 +77,7 @@ export async function PUT(req: Request, { params }: Params) {
     if (!recipe) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
+    notifyPace(userId);
     return NextResponse.json(recipe);
   } catch (error) {
     return NextResponse.json({ error: String(error) }, { status: 500 });
@@ -104,6 +106,7 @@ export async function DELETE(_req: Request, { params }: Params) {
     }
 
     await sql`DELETE FROM recipes WHERE id = ${Number(id)} AND user_id = ${userId}`;
+    notifyPace(userId);
     return NextResponse.json({ success: true });
   } catch (error) {
     return NextResponse.json({ error: String(error) }, { status: 500 });

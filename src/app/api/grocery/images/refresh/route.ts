@@ -1,3 +1,4 @@
+import { notifyPace } from "@/lib/pace-notify";
 import { NextResponse } from "next/server";
 import OpenAI from "openai";
 import sql from "@/lib/db";
@@ -173,6 +174,7 @@ export async function POST(req: Request) {
       if (saved) updated.push(saved);
     }
 
+    if (updated) notifyPace(userId);
     return NextResponse.json({ updated });
   } catch (error) {
     return NextResponse.json({ error: String(error) }, { status: 500 });

@@ -13,12 +13,17 @@ function activeDevice() {
   try { return localStorage.getItem(key); } catch { return null; }
 }
 
-async function upload(device: string) {
+let lastUpload = "";
+
+async function upload(device: string, force = false) {
+  const body = JSON.stringify(collectActivity(localStorage, device));
+  if (!force && body === lastUpload) return;
   const response = await fetch("/api/pace/device", {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(collectActivity(localStorage, device)),
+    body,
   });
   if (!response.ok) throw new Error("Could not import activity.");
+  lastUpload = body;
 }
 
 export function PaceDeviceSync() {
@@ -52,10 +57,10 @@ export function PaceDeviceCard() {
     try {
       const device = localStorage.getItem(key + "_id") || crypto.randomUUID();
       localStorage.setItem(key + "_id", device);
-      await upload(device);
+      await upload(device, true);
       localStorage.setItem(key, device);
       setEnabled(true);
-      setStatus("Imported. Pace checks for updates every five minutes.");
+      setStatus("Imported. Pace syncs changes automatically.");
     } catch {
       setStatus("Couldn’t import this browser’s activity. Please retry.");
     }
